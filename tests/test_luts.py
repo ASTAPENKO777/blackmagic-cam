@@ -106,7 +106,7 @@ def test_no_long_dashes_in_visible_site_text():
 
 def test_csp_allows_only_the_bot_origin(client):
     csp = client.get("/luts").headers["Content-Security-Policy"]
-    assert "connect-src 'self' https://bmc-lut-bot.fly.dev" in csp and "unsafe-inline" not in csp.split("style-src")[1].split(";")[0]
+    assert "connect-src 'self' https://homeserver.tail185505.ts.net" in csp and "unsafe-inline" not in csp.split("style-src")[1].split(";")[0]
 
 
 def test_every_language_is_indexable_with_hreflang_and_rtl(client):
@@ -191,6 +191,10 @@ def test_catalog_uses_bot_data_and_falls_back(monkeypatch):
         monkeypatch.setattr(luts.requests, "get", lambda *a, **k: (_ for _ in ()).throw(requests.Timeout()))
         luts._cache["at"] = 0.0  # кеш прострочений, бот лежить → лишається останній вдалий каталог
         assert luts.get_catalog()["bot"] == "x_bot"
+        calls = []
+        monkeypatch.setattr(luts.requests, "get", lambda *a, **k: calls.append(1))
+        assert luts.get_catalog()["bot"] == "x_bot"
+        assert calls == []  # після збою не чекаємо бота на кожному запиті — пауза RETRY_SECONDS
 
 
 def test_static_assets_are_versioned(client):

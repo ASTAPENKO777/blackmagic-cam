@@ -19,10 +19,11 @@ from luts_text import LUT_LANGS, NAMES, RTL, text, translated
 
 bp = Blueprint("luts", __name__)
 
-CATALOG_URL = os.environ.get("LUTS_CATALOG_URL", "https://bmc-lut-bot.fly.dev/public/catalog.json")
+CATALOG_URL = os.environ.get("LUTS_CATALOG_URL", "https://homeserver.tail185505.ts.net/public/catalog.json")
 EVENT_URL = CATALOG_URL.rsplit("/", 1)[0] + "/event"
 CARD_ENABLED = os.environ.get("LUTS_CARD_ENABLED", "").lower() in ("1", "true", "yes")
 CACHE_SECONDS = 60
+RETRY_SECONDS = 30  # після збою бота — пауза перед наступною спробою
 PAGE_CACHE = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
 OTHER_LANGS = "uk,ru,ar,fa,es,fr,id"
 _cache: dict = {"data": None, "etag": None, "at": 0.0}
@@ -40,13 +41,17 @@ def get_catalog() -> dict:
         return _cache["data"]
     try:
         headers = {"If-None-Match": _cache["etag"]} if _cache["etag"] and _cache["data"] else {}
-        resp = requests.get(CATALOG_URL, headers=headers, timeout=2.5)
+        resp = requests.get(CATALOG_URL, headers=headers, timeout=2)
         if resp.status_code == 304 and _cache["data"]:
             _cache["at"] = now
         elif resp.status_code == 200 and resp.json().get("items"):
             _cache.update(data=resp.json(), etag=resp.headers.get("ETag"), at=now)
+        else:
+            raise ValueError(resp.status_code)
     except (requests.RequestException, ValueError):
-        pass
+        # Бот (домашній сервер) недоступний: 30 с віддаємо останній вдалий каталог без очікування,
+        # інакше кожен запит чекав би таймаут, і перевірка здоров'я Fly «вбивала» б увесь сайт.
+        _cache["at"] = now - CACHE_SECONDS + RETRY_SECONDS
     if not _cache["data"]:
         _cache.update(data=_seed(), etag=None, at=now - CACHE_SECONDS + 10)  # знімок: пробуємо бота знову за 10 с
     return _cache["data"]
