@@ -32,8 +32,7 @@ def client(monkeypatch):
 
 
 PAGES = ["/luts", "/luts/free", "/luts/rec709-vs-log", "/luts/guide/blackmagic-camera", "/luts/guide/capcut",
-         "/luts/guide/vn", "/luts/guide/lumafusion", "/luts/legal/terms", "/luts/legal/privacy",
-         "/luts/legal/refund", "/luts/legal/license", "/luts/rec709_collection", "/luts/caribe"]
+         "/luts/guide/vn", "/luts/guide/lumafusion", "/luts/legal/license", "/luts/rec709_collection", "/luts/caribe"]
 
 
 @pytest.mark.parametrize("path", PAGES)
@@ -47,11 +46,37 @@ def test_unknown_pages_are_404(client):
     assert client.get("/luts/legal/nope").status_code == 404
 
 
-def test_no_dollar_prices_while_card_is_off(client):
-    """Поки оплата карткою не підключена, на сторінках немає цін у $."""
-    for path in PAGES:
-        html = client.get(path).data.decode()
-        assert "$" not in re.sub(r"<script.*?</script>", "", html, flags=re.S), path
+def test_pay_buttons_like_in_the_bot_card_first_then_stars_then_crypto(client):
+    """Оплата на сайті як у боті: «Оплатити карткою · $X» першою, далі зірки (у бот), далі крипта."""
+    html = client.get("/luts/rec709_collection").data.decode()
+    block = re.search(r'<div class="pay[^"]*" data-pay data-slug="rec709_collection">(.*?)</div>', html, flags=re.S).group(1)
+    card, stars, crypto = block.index("data-pay-card"), block.index("data-tg"), block.index("data-pay-crypto")
+    assert card < stars < crypto and "Pay by card · $" in block and "Pay with crypto" in block
+    assert 'id="pay-t"' in html and "luts/js/pay.js" in html
+    assert "$" in client.get("/uk/luts").data.decode()
+
+
+def test_pay_off_falls_back_to_the_bot_button(client, monkeypatch):
+    monkeypatch.setattr(luts, "CARD_ENABLED", False)
+    html = client.get("/luts/rec709_collection").data.decode()
+    assert "data-pay-card" not in html and "pay.js" not in html and "start=web_site__rec709_collection" in html
+
+
+def test_order_page_is_private_and_validates_the_token(client):
+    resp = client.get("/uk/luts/order/" + "a" * 22)
+    assert resp.status_code == 200 and resp.headers["X-Robots-Tag"] == "noindex" and resp.headers["Cache-Control"] == "no-store"
+    assert 'data-token="' + "a" * 22 + '"' in resp.data.decode()
+    assert client.get("/luts/order/bad").status_code == 404
+
+
+def test_luts_domain_opens_the_shop_and_legal_is_the_creem_one(client):
+    resp = client.get("/?src=tt", headers={"Host": "luts.zatyag.shop"})
+    assert resp.status_code == 302 and resp.headers["Location"] == "/luts?src=tt"
+    assert client.get("/", headers={"Host": "blackmagiccam.fly.dev"}).status_code == 200
+    for name in ("terms", "privacy", "refund"):
+        r = client.get(f"/uk/luts/legal/{name}")
+        assert r.status_code == 302 and r.headers["Location"] == f"https://luts.zatyag.shop/{name}"
+    assert 'href="https://luts.zatyag.shop/terms"' in client.get("/luts").data.decode()
 
 
 def test_buttons_go_to_the_bot_with_a_start_payload(client):
@@ -156,12 +181,12 @@ def test_translation_is_complete_and_keeps_placeholders(lang):
 
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_translated_pages_render_in_their_language_without_dollars(client, lang):
-    for path in ("", "/free", "/rec709_collection", "/guide/capcut", "/rec709-vs-log", "/legal/terms"):
+def test_translated_pages_render_in_their_language(client, lang):
+    for path in ("", "/free", "/rec709_collection", "/guide/capcut", "/rec709-vs-log", "/legal/license"):
         resp = client.get(f"/{lang}/luts{path}")
         assert resp.status_code == 200, path
         html = re.sub(r"<script.*?</script>", "", resp.data.decode(), flags=re.S)
-        assert "$" not in html and f'lang="{lang}"' in html
+        assert f'lang="{lang}"' in html
     home = client.get(f"/{lang}/luts").data.decode()
     import html as htmllib
 
@@ -243,7 +268,7 @@ def test_packs_are_calm_alternating_rows_with_collage(client):
     assert html.count('class="collage-big"') == 3 and html.count('class="pack-text"') == 3 and html.count('class="collage-tiles') >= 2
     # склад у тому ж форматі, що в картці бота: «13 LUTs / Rec.709», нумерований моноширинний список, ціна, «≈ N ⭐ per LUT»
     assert "13 LUTs · Rec.709" in html and 'class="pack-chips"' in html and "<li>Era</li>" in html and 'class="pack-code"' not in html   # назви LUT чіпами, без «коду»
-    assert "per LUT" in html and html.count("Buy in Telegram") >= 3
+    assert "per LUT" in html and html.count("Pay by card · $") >= 3
     assert 'href="/luts/cinematic_pro_15"' not in html  # пак не відкривається окремою сторінкою: усе на головній
 
 

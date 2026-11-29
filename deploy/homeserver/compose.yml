@@ -1,0 +1,21 @@
+# Сайт (Flask) на домашньому сервері: https://luts.zatyag.shop (Cloudflare Tunnel «homeserver» → 127.0.0.1:8081;
+# шляхи /shop/api, /pay, /public, /creem, /payhip, /terms… тунель шле на бота :8080). Секрети — ~/apps/bmc-site/.env.
+services:
+  site:
+    image: bmc-site:home
+    container_name: bmc-site
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BASE_URL: https://luts.zatyag.shop
+      DB_PATH: /data/purchases.db
+      LUTS_HOME_HOSTS: luts.zatyag.shop
+      LUTS_LEGAL_BASE: https://luts.zatyag.shop
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:8081:8080"
+    mem_limit: 300m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }

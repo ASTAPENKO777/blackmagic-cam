@@ -62,7 +62,11 @@
   "posts_cta": "Langganan",
   "live_buy": "dibeli di bot",
   "live_free": "diambil di bot",
-  "live_free_lines": ["subscriber channel", "{n} LUT gratis", "diterima di bot"],
+  "live_free_lines": [
+   "subscriber channel",
+   "{n} LUT gratis",
+   "diterima di bot"
+  ],
   "live_close": "Tutup",
   "faq_who": "Mykhailo menjawab",
   "faq_hint": "Pilih pertanyaan",
@@ -74,7 +78,7 @@
    ],
    [
     "Bagaimana cara mendapatkan file setelah beli?",
-    "Ketuk Beli di Telegram, bayar dengan Stars di bot, dan file .cube langsung masuk ke chat. Kamu bisa minta kirim ulang kapan saja lewat /my."
+    "Bayar dengan kartu, Stars, atau kripto. File .cube langsung masuk ke bot Telegram. Kamu bisa mengirimnya lagi kapan saja lewat /my."
    ],
    [
     "Bisa di Android?",
@@ -106,7 +110,7 @@
   "license": "Lisensi",
   "inapp": "Buka halaman ini di Safari atau Chrome supaya pembayaran lebih lancar.",
   "back_all": "Semua look",
-  "stars_note": "Pembayaran dengan Telegram Stars di dalam bot.",
+  "stars_note": "Kartu, Apple Pay, Google Pay, Telegram Stars atau kripto. File dikirim di Telegram.",
   "work_title": "LUT beraksi",
   "work_sub": "Video yang sama seperti di bot. Rekaman asli, bukan footage stok.",
   "work_alt": "Video demo LUT",
@@ -132,7 +136,41 @@
   "proof_3_l": "Diuji di footage saya",
   "proof_4_v": "Video apa pun",
   "proof_4": "biasa dan Apple Log",
-  "portrait_alt": "Mykhailo, pembuat LUT @blackmagicamera"
+  "portrait_alt": "Mykhailo, pembuat LUT @blackmagicamera",
+  "pay_card": "Bayar dengan kartu · {usd}",
+  "pay_stars": "Bayar dengan Stars · {stars} ⭐",
+  "pay_crypto": "Bayar dengan kripto USDT",
+  "o_waiting": "Menunggu pembayaran",
+  "o_waitingNote": "Bayar di @CryptoBot. Halaman ini diperbarui sendiri. Setelah bayar, @CryptoBot menampilkan tombol untuk membuka bot kami.",
+  "o_payBtn": "Bayar di @CryptoBot",
+  "o_orUsdt": "Atau kirim USDT langsung ke alamat",
+  "o_network": "Jaringan",
+  "o_amount": "Kirim tepat",
+  "o_address": "Alamat",
+  "o_memo": "MEMO (wajib)",
+  "o_memoNote": "Tanpa MEMO pembayaran hilang.",
+  "o_exact": "Jumlahnya harus tepat: dari situ kami mengenali pembayaranmu. Jika exchange memotong biaya, tambahkan di atasnya. Halaman ini diperbarui sendiri beberapa menit setelah transfer.",
+  "o_copy": "Salin",
+  "o_copied": "Tersalin",
+  "o_left": "Tagihan berlaku {t}",
+  "o_paid": "Pembayaran diterima",
+  "o_getBtn": "Terima di Telegram",
+  "o_getNote": "Tautan sekali pakai. Buka di akun Telegram yang harus menerima LUTs.",
+  "o_claimed": "Sudah diterima di Telegram",
+  "o_openBot": "Buka bot",
+  "o_claimedNote": "LUTs ada di chat bot. Semua pembelian: /my",
+  "o_expired": "Tagihan kedaluwarsa",
+  "o_expiredNote": "Tidak ada yang ditagih. Pilih look lagi untuk tagihan baru.",
+  "o_notFound": "Pesanan tidak ditemukan.",
+  "o_back": "Semua LUT",
+  "o_netErr": "Jaringan ini sedang tidak tersedia. Pilih yang lain.",
+  "o_cardBtn": "Bayar dengan kartu",
+  "o_cardNote": "Visa, Mastercard, Apple Pay, Google Pay. Sudah termasuk pajak. Setelah bayar, Telegram terbuka dengan LUT kamu.",
+  "o_cardErr": "Pembayaran kartu sedang tidak tersedia. Coba lagi sebentar atau bayar dengan kripto.",
+  "o_orCrypto": "Atau bayar dengan kripto",
+  "o_off": "Pembayaran dijeda. Coba lagi nanti.",
+  "o_rate": "Terlalu banyak tagihan. Coba lagi dalam satu jam.",
+  "o_err": "Gagal membuat tagihan. Coba lagi dalam satu menit."
  },
  "packs": {
   "apple_log_film": {

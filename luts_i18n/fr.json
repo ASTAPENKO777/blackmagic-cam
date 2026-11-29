@@ -62,7 +62,11 @@
   "posts_cta": "S'abonner",
   "live_buy": "acheté dans le bot",
   "live_free": "récupéré dans le bot",
-  "live_free_lines": ["abonné de la chaîne", "{n} LUT offerts", "reçu dans le bot"],
+  "live_free_lines": [
+   "abonné de la chaîne",
+   "{n} LUT offerts",
+   "reçu dans le bot"
+  ],
   "live_close": "Fermer",
   "faq_who": "Mykhailo répond",
   "faq_hint": "Choisissez une question",
@@ -74,7 +78,7 @@
    ],
    [
     "Comment recevoir les fichiers après l'achat ?",
-    "Touchez Acheter sur Telegram, payez en Stars dans le bot, et les fichiers .cube arrivent aussitôt dans le chat. Vous pouvez les renvoyer à tout moment avec /my."
+    "Payez par carte, en Stars ou en crypto. Les fichiers .cube arrivent aussitôt dans le bot Telegram. Vous pouvez les renvoyer à tout moment avec /my."
    ],
    [
     "Est-ce que ça marche sur Android ?",
@@ -106,7 +110,7 @@
   "license": "Licence",
   "inapp": "Ouvrez cette page dans Safari ou Chrome pour un paiement plus simple.",
   "back_all": "Tous les looks",
-  "stars_note": "Le paiement se fait en Telegram Stars dans le bot.",
+  "stars_note": "Carte, Apple Pay, Google Pay, Stars Telegram ou crypto. Les fichiers arrivent dans Telegram.",
   "work_title": "Les LUTs en action",
   "work_sub": "Les mêmes vidéos que dans le bot. De vraies images, aucune banque d'images.",
   "work_alt": "Vidéo de démonstration d'un LUT",
@@ -132,7 +136,41 @@
   "proof_3_l": "Testés sur mes rushs",
   "proof_4_v": "Toute vidéo",
   "proof_4": "normale et Apple Log",
-  "portrait_alt": "Mykhailo, auteur des LUT @blackmagicamera"
+  "portrait_alt": "Mykhailo, auteur des LUT @blackmagicamera",
+  "pay_card": "Payer par carte · {usd}",
+  "pay_stars": "Payer en Stars · {stars} ⭐",
+  "pay_crypto": "Payer en crypto USDT",
+  "o_waiting": "En attente du paiement",
+  "o_waitingNote": "Payez dans @CryptoBot. Cette page se met à jour seule. Après le paiement, @CryptoBot affiche le bouton qui ouvre notre bot.",
+  "o_payBtn": "Payer dans @CryptoBot",
+  "o_orUsdt": "Ou envoie des USDT directement à l'adresse",
+  "o_network": "Réseau",
+  "o_amount": "Envoie exactement",
+  "o_address": "Adresse",
+  "o_memo": "MEMO (obligatoire)",
+  "o_memoNote": "Sans le MEMO, le paiement est perdu.",
+  "o_exact": "Le montant doit être exact : c'est ainsi que nous reconnaissons ton paiement. Si ta plateforme prend des frais, ajoute-les. La page se met à jour seule quelques minutes après le transfert.",
+  "o_copy": "Copier",
+  "o_copied": "Copié",
+  "o_left": "Facture valable {t}",
+  "o_paid": "Paiement reçu",
+  "o_getBtn": "Recevoir dans Telegram",
+  "o_getNote": "Lien à usage unique. Ouvrez-le dans le compte Telegram qui doit recevoir les LUTs.",
+  "o_claimed": "Déjà reçu dans Telegram",
+  "o_openBot": "Ouvrir le bot",
+  "o_claimedNote": "Les LUTs sont dans le chat du bot. Tous vos achats : /my",
+  "o_expired": "La facture a expiré",
+  "o_expiredNote": "Rien n'a été débité. Choisissez à nouveau le look pour une nouvelle facture.",
+  "o_notFound": "Commande introuvable.",
+  "o_back": "Tous les LUTs",
+  "o_netErr": "Ce réseau est indisponible pour le moment. Choisis-en un autre.",
+  "o_cardBtn": "Payer par carte",
+  "o_cardNote": "Visa, Mastercard, Apple Pay, Google Pay. Taxes incluses. Après le paiement, Telegram s'ouvre avec tes LUTs.",
+  "o_cardErr": "Le paiement par carte est indisponible. Réessaie dans une minute ou paie en crypto.",
+  "o_orCrypto": "Ou paie en crypto",
+  "o_off": "Paiements en pause. Réessayez plus tard.",
+  "o_rate": "Trop de factures. Réessayez dans une heure.",
+  "o_err": "Impossible de créer la facture. Réessayez dans une minute."
  },
  "packs": {
   "apple_log_film": {

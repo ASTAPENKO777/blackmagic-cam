@@ -1,5 +1,5 @@
 {% extends "luts/base.html" %}
-{% from "luts/_m.html" import tg, cover, tile, slider, vslider, versions with context %}
+{% from "luts/_m.html" import tg, pay, cover, tile, slider, vslider, versions with context %}
 {% block bodyattr %} data-slug="home"{% endblock %}
 {% block head %}
 <script src="{{ static_v('luts/js/intro.js') }}"></script>
@@ -83,14 +83,14 @@
       <p class="pack-count">{{ T.lut_count.format(count=p.count) }} · {{ p.versions | join(" + ") }}</p>
       <ul class="pack-chips">{% for look in p.inside %}<li>{{ look.title }}</li>{% endfor %}</ul>
       <div class="pack-buy">
-        <p class="pack-price"><b>{{ (p.price_stars ~ " ⭐") | star_fx }}</b></p>
+        <p class="pack-price"><b>{% if card_enabled and p.price_usd_cents %}{{ p.price_usd_cents | usd }} · {% endif %}{{ (p.price_stars ~ " ⭐") | star_fx }}</b></p>
         <ul class="pack-tags">
           {% if p.save %}<li class="tag-save">−{{ p.save }}%</li>{% endif %}
           {% if p.per %}<li>{{ T.per_lut.format(per=p.per) | star_fx }}</li>{% endif %}
           {% if not p.has_alone %}<li>{{ T.pack_only }}</li>{% endif %}
         </ul>
-        {{ tg(p.slug, T.buy_tg_stars.format(stars=p.price_stars), "btn btn-primary btn-compact") }}
-        <p class="pack-terms">{{ T.pay_note.split("{terms}")[0] }}<a href="{{ u('/legal/terms') }}">{{ T.terms_link }}</a>{{ T.pay_note.split("{terms}")[1] }}</p>
+        {{ pay(p, "pay-compact") }}
+        <p class="pack-terms">{{ T.pay_note.split("{terms}")[0] }}<a href="{{ legal_base }}/terms">{{ T.terms_link }}</a>{{ T.pay_note.split("{terms}")[1] }}</p>
       </div>
     </div>
   </article>

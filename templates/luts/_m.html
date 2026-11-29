@@ -51,6 +51,20 @@
 <a class="{{ cls }}" data-tg data-slug="{{ slug }}" href="https://t.me/{{ bot }}?start=web_site__{{ slug }}" rel="noopener">{{ label | star }}</a>
 {%- endmacro %}
 
+{# Оплата як у боті: картка першою, далі зірки (у бот), далі крипта. Без JS кнопки картки/крипти ведуть у бот. #}
+{% macro pay(item, cls="") -%}
+{%- if card_enabled and item.price_usd_cents -%}
+<div class="pay {{ cls }}" data-pay data-slug="{{ item.slug }}">
+  <button type="button" class="btn btn-primary" data-pay-card data-slug="{{ item.slug }}">{{ T.pay_card.format(usd=item.price_usd_cents | usd) }}</button>
+  <a class="btn" data-tg data-slug="{{ item.slug }}" href="https://t.me/{{ bot }}?start=web_site__{{ item.slug }}" rel="noopener">{{ T.pay_stars.format(stars=item.price_stars) | star }}</a>
+  <button type="button" class="btn" data-pay-crypto data-slug="{{ item.slug }}">{{ T.pay_crypto }}</button>
+  <p class="pay-err" role="alert" data-pay-err></p>
+</div>
+{%- else -%}
+<div class="cta-row">{{ tg(item.slug, T.buy_tg_stars.format(stars=item.price_stars), "btn btn-primary" ~ (" btn-compact" if cls else "")) }}</div>
+{%- endif -%}
+{%- endmacro %}
+
 {% macro clip(m, alt="") -%}
 {%- if m.video -%}
 <video muted loop playsinline preload="none" width="{{ m.w }}" height="{{ m.h }}"{% if m.poster %} poster="{{ m.poster }}"{% endif %} data-src="{{ m.url }}" aria-label="{{ alt }}"></video>

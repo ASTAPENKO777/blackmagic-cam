@@ -1,6 +1,8 @@
 """Магазин LUT на /luts. Каталог і ціни — з бота (public/catalog.json); сторінка не робить жодних записів.
 
-Поки оплата карткою не підключена (CARD_ENABLED = False), єдина дія на сторінці — перейти в Telegram-бота.
+Оплата як у боті: картка (Creem), зірки (кнопка в бот), крипта (@CryptoBot / USDT на адресу). Замовлення, картку і
+крипту веде API бота /shop/api/* на тому ж домені (luts.zatyag.shop: тунель шле /shop/api, /pay, /public на бота);
+сторінка замовлення /luts/order/<token> лише малює статус (static/luts/js/pay.js). LUTS_CARD_ENABLED=0 → лише зірки.
 """
 import hashlib
 import html
@@ -11,7 +13,7 @@ import time
 
 import requests
 from markupsafe import Markup, escape
-from flask import Blueprint, Response, abort, current_app, g, render_template, request
+from flask import Blueprint, Response, abort, current_app, g, redirect, render_template, request
 
 import luts_content as content
 from luts_media import MEDIA, PAIRS
@@ -21,7 +23,11 @@ bp = Blueprint("luts", __name__)
 
 CATALOG_URL = os.environ.get("LUTS_CATALOG_URL", "https://homeserver.tail185505.ts.net/public/catalog.json")
 EVENT_URL = CATALOG_URL.rsplit("/", 1)[0] + "/event"
-CARD_ENABLED = os.environ.get("LUTS_CARD_ENABLED", "").lower() in ("1", "true", "yes")
+CARD_ENABLED = os.environ.get("LUTS_CARD_ENABLED", "1").lower() in ("1", "true", "yes")  # оплата на сайті
+LEGAL_BASE = os.environ.get("LUTS_LEGAL_BASE", "https://luts.zatyag.shop")  # /terms /privacy /refund (Creem), сторінки бота
+LEGAL_REDIRECT = ("terms", "privacy", "refund")
+HOME_HOSTS = {h.strip() for h in os.environ.get("LUTS_HOME_HOSTS", "luts.zatyag.shop").split(",") if h.strip()}
+TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,40}")
 CACHE_SECONDS = 60
 RETRY_SECONDS = 30  # після збою бота — пауза перед наступною спробою
 PAGE_CACHE = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
@@ -266,9 +272,11 @@ def _base_ctx(lang: str, **extra) -> dict:
     path = request.path
     sub = path.split("/luts", 1)[1] if "/luts" in path else ""  # шлях без префікса мови: однаковий у всіх мов
     done = translated()
+    T = text(lang)
     return {
-        "lang": lang, "dir": "rtl" if lang in RTL else "ltr", "T": text(lang), "u": u, "bot": catalog["bot"],
-        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "users": users_label(catalog.get("channel_members")), "card_enabled": CARD_ENABLED, "event_url": EVENT_URL,
+        "pay_t": {k[2:]: v for k, v in T.items() if k.startswith("o_")},
+        "lang": lang, "dir": "rtl" if lang in RTL else "ltr", "T": T, "u": u, "bot": catalog["bot"],
+        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "users": users_label(catalog.get("channel_members")), "card_enabled": CARD_ENABLED, "legal_base": LEGAL_BASE, "event_url": EVENT_URL,
         "translated": lang in done, "year": time.gmtime().tm_year,
         "live_titles": {i["slug"]: _field(i, lang, "title", i["slug"].replace("_", " ").title()) for i in catalog["items"]}, "alternates": done, "sub": sub,
         "switch": [(c, NAMES[c], u(sub, c)) for c in done],
@@ -358,8 +366,29 @@ def guide(lang, name):
     return _page("guide.html", lang, page=page, name=name, guides=guides, sizes=content.SHOT_SIZE, graph=graph)
 
 
+@_route("/order/<token>")
+def order(lang, token):
+    """Замовлення з сайту (крипта): статус, мережі USDT, кнопка «Отримати в Telegram». Дані малює pay.js."""
+    if not TOKEN_RE.fullmatch(token):
+        abort(404)
+    resp = _page("order.html", lang, token=token)
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Robots-Tag"] = "noindex"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp
+
+
+@bp.before_app_request
+def _luts_home():
+    """luts.zatyag.shop/ — одразу магазин LUT (головна старого сайту — інструкція для iPhone)."""
+    if request.path == "/" and request.host.split(":")[0] in HOME_HOSTS:
+        return redirect("/luts" + (f"?{request.query_string.decode()}" if request.query_string else ""), 302)
+
+
 @_route("/legal/<name>")
 def legal(lang, name):
+    if name in LEGAL_REDIRECT:  # одні умови для сайту й бота: сторінки, які перевірив Creem (англійською)
+        return redirect(f"{LEGAL_BASE}/{name}", 302)
     page = content.for_lang(lang)["legal"].get(name)
     if page is None:
         abort(404)
@@ -389,7 +418,7 @@ def sitemap_entries(base_url: str) -> list[tuple[str, str, list[tuple[str, str]]
     shop = view_items(get_catalog())
     done = translated()
     paths = ["", "/free", "/rec709-vs-log"] + [f"/guide/{n}" for n in content.GUIDES]
-    paths += [f"/{slug}" for slug in shop["by_slug"]] + [f"/legal/{n}" for n in content.LEGAL]
+    paths += [f"/{slug}" for slug in shop["by_slug"]] + [f"/legal/{n}" for n in content.LEGAL if n not in LEGAL_REDIRECT]
     def url(code: str, p: str) -> str:
         return f"{base_url}{'/luts' if code == 'en' else f'/{code}/luts'}{p}"
 
@@ -398,6 +427,13 @@ def sitemap_entries(base_url: str) -> list[tuple[str, str, list[tuple[str, str]]
 
 
 STAR_SVG = '<svg class="star" viewBox="0 0 86 82" aria-hidden="true"><use href="#tg-star" fill="currentColor"/></svg>'  # офіційна форма зірки Telegram Stars, колір кнопки
+
+
+def usd(cents) -> str:
+    """399 → «$3.99», 3900 → «$39»."""
+    if not cents:
+        return ""
+    return "$" + f"{int(cents) / 100:.2f}".removesuffix(".00")
 
 
 def star(value) -> Markup:
@@ -465,6 +501,7 @@ def register(app, base_url: str = "") -> None:
     app.jinja_env.filters["h1"] = h1_lines
     app.jinja_env.filters["lines"] = desc_lines
     app.jinja_env.filters["star"] = star
+    app.jinja_env.filters["usd"] = usd
     app.jinja_env.filters["nb"] = nb
     app.jinja_env.filters["bio"] = bio
     app.config["LUTS_BASE_URL"] = base_url  # абсолютні canonical, hreflang і og:image

@@ -1,0 +1,12 @@
+{% extends "luts/base.html" %}
+{% block title %}{{ T.o_waiting }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block bodyattr %} data-slug="order"{% endblock %}
+{% block main %}
+<section class="wrap page order" data-order-page data-token="{{ token }}" aria-busy="true">
+  <h1 class="h1-sm" data-o-title>&nbsp;</h1>
+  <p class="order-price mono" data-o-price></p>
+  <div class="order-state" role="status" aria-live="polite" data-o-state><span class="spin" aria-hidden="true"></span></div>
+  <p><a class="back-link" href="{{ u() }}">{{ T.o_back }}</a></p>
+</section>
+{% endblock %}

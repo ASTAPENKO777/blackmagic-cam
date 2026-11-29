@@ -453,3 +453,37 @@ html[dir="rtl"] .live-bar { transform-origin: right; }
 .pack-row.rv.rv-in .pack-text > :nth-child(6) { transition-delay: .32s; }
 
 
+
+/* Оплата як у боті: картка (головна), зірки, крипта. Сторінка замовлення /luts/order/<token>. */
+.pay { display: grid; gap: 10px; margin-top: 24px; max-width: 420px; }
+.pay-compact { margin-top: 20px; }
+.pay .btn { width: 100%; }
+.pay-err { margin: 0; min-height: 0; color: var(--amber); font-size: .875rem; }
+.pay-err:empty { display: none; }
+.btn[aria-busy="true"] { cursor: progress; opacity: .85; }
+.spin { width: 16px; height: 16px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.order { max-width: 560px; }
+.order-price { margin: 6px 0 0; font-size: 1rem; color: var(--text); }
+.order-state { display: grid; gap: 12px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.order-state .h2-sm { display: flex; align-items: center; gap: 10px; margin: 0; }
+.order-state .btn { width: 100%; }
+.order-state p { margin: 0; }
+.order-or { margin-top: 8px !important; color: var(--muted); font-size: .875rem; }
+.dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--muted); }
+.dot.live { background: var(--amber); }
+.dot.ok { background: #5fd38d; }
+.nets { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.nets .btn[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
+.order-pay { display: grid; gap: 10px; }
+.order-pay:empty { display: none; }
+.copy { display: grid; gap: 6px; width: 100%; padding: 14px 16px; text-align: start; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.copy:hover { border-color: rgba(255, 255, 255, .3); }
+.copy.warn { border-color: var(--amber); }
+.copy .k { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .8125rem; }
+.copy .k b { color: var(--amber); font-weight: 600; }
+.copy .v { font-family: var(--mono); font-size: .875rem; word-break: break-all; }
+.copy .v.big { font-size: 1.375rem; font-weight: 600; }
+.back-link { display: inline-block; margin-top: 28px; color: var(--muted); }
