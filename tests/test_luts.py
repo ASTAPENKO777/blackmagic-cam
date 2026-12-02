@@ -300,9 +300,19 @@ def test_only_the_top_bar_spans_the_whole_screen():
 
 def test_bio_names_the_account_and_the_audience_without_the_word_channel(client):
     plain = client.get("/luts").data.decode().replace("\u00a0", " ")
-    # живий лічильник: точне число з бота (6538 у знімку каталогу), s.js оновлює його щохвилини
-    assert '>@blackmagicamera</a>, followed by <span class="live-n" data-live-subs><i class="live-dot" aria-hidden="true"></i><bdi>6 538</bdi></span> people right now, and shoot everything on iPhone' in plain
+    # живий лічильник: тисячі з точністю до сотні, округлення вниз (6538 у знімку каталогу → 6.5K), s.js оновлює щохвилини
+    assert '>@blackmagicamera</a>, followed by <span class="live-n" data-live-subs data-lang="en"><bdi>6.5K</bdi></span> people right now, and shoot everything on iPhone' in plain
+    uk = client.get("/uk/luts").data.decode().replace("\u00a0", " ")
+    assert "де нас уже <span" in uk and "<bdi>6,5 тисячі</bdi>" in uk and "live-dot" not in uk
     assert "channel @blackmagicamera" not in plain
+
+
+def test_members_short_rounds_down_to_hundreds_with_correct_plurals():
+    import luts
+
+    assert luts.members_short(6956, "uk") == "6,9\u00a0тисячі" and luts.members_short(7049, "uk") == "7\u00a0тисяч"
+    assert luts.members_short(21000, "ru") == "21\u00a0тысяча" and luts.members_short(6956, "en") == "6.9K"
+    assert luts.members_short(7100, "es") == "7,1\u00a0mil" and luts.members_short(999, "uk") is None
 
 
 def test_members_are_rounded_down_so_the_claim_is_always_true():

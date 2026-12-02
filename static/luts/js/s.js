@@ -295,11 +295,21 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lang.open) { hide(); sum.focus(); } });
   }
 
-  // Живий лічильник підписників: точне число з бота (Bot API), раз на хвилину; зміна плавно «набігає».
-  const liveNums = () => [...document.querySelectorAll("[data-live-subs] bdi, .tg-subs")];
-  if (liveNums().length) {
+  // Живий лічильник підписників (бот, раз на хвилину). Біографія: тисячі з точністю до сотні, вниз (як members_short у luts.py);
+  // шапка чату: точне число, зміна плавно «набігає».
+  const shortMembers = (n, lang) => {
+    if (!n || n < 1000) return "";
+    const t = Math.floor(n / 100), whole = t % 10 === 0, k = Math.floor(t / 10);
+    const num = whole ? String(k) : k + (["en", "ar", "fa"].includes(lang) ? "." : ",") + (t % 10);
+    const pl = { uk: ["тисяча", "тисячі", "тисяч"], ru: ["тысяча", "тысячи", "тысяч"] }[lang];
+    if (pl) return num + "\u00a0" + (!whole ? pl[1] : k % 10 === 1 && k % 100 !== 11 ? pl[0] : k % 10 >= 2 && k % 10 <= 4 && !(k % 100 >= 12 && k % 100 <= 14) ? pl[1] : pl[2]);
+    return num + ({ en: "K", es: "\u00a0mil", fr: "\u00a0k", id: "\u00a0rb", ar: "\u00a0ألف", fa: "\u00a0هزار" }[lang] || "K");
+  };
+  const bios = [...document.querySelectorAll("[data-live-subs]")], heads = [...document.querySelectorAll(".tg-subs")];
+  if (bios.length || heads.length) {
     const num = (t) => parseInt(String(t).replace(/\D/g, ""), 10);
     const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+    const flash = (node) => { node.classList.remove("bump"); void node.offsetWidth; node.classList.add("bump"); setTimeout(() => node.classList.remove("bump"), 1200); };
     const roll = (node, to) => {
       const from = num(node.textContent);
       if (!from || isNaN(from) || from === to || calm) { node.textContent = fmt(to); return; }
@@ -315,8 +325,13 @@
     const pull = () => {
       if (document.hidden) return;
       fetch("/luts/channel.json", { cache: "no-store" }).then((r) => r.json()).then((d) => {
-        const n = d.members && num(d.members);
-        if (n) liveNums().forEach((node) => roll(node, n));
+        const n = d.members_n || (d.members && num(d.members));
+        if (!n) return;
+        heads.forEach((node) => roll(node, n));
+        bios.forEach((span) => {
+          const b = span.querySelector("bdi"), txt = shortMembers(n, span.dataset.lang);
+          if (b && txt && b.textContent !== txt) { b.textContent = txt; flash(b); }
+        });
       }).catch(() => {});
     };
     pull();

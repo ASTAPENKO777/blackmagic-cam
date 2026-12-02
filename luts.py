@@ -288,7 +288,7 @@ def _base_ctx(lang: str, **extra) -> dict:
     return {
         "pay_t": {k[2:]: v for k, v in T.items() if k.startswith("o_")},
         "lang": lang, "dir": "rtl" if lang in RTL else "ltr", "T": T, "u": u, "bot": catalog["bot"],
-        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "members_live": members_exact(catalog.get("channel_members")), "users": users_label(catalog.get("channel_members")), "card_enabled": CARD_ENABLED, "legal_base": LEGAL_BASE, "event_url": EVENT_URL,
+        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "members_live": members_exact(catalog.get("channel_members")), "members_short": members_short(catalog.get("channel_members"), lang), "users": users_label(catalog.get("channel_members")), "card_enabled": CARD_ENABLED, "legal_base": LEGAL_BASE, "event_url": EVENT_URL,
         "translated": lang in done, "year": time.gmtime().tm_year,
         "live_titles": {i["slug"]: _field(i, lang, "title", i["slug"].replace("_", " ").title()) for i in catalog["items"]}, "alternates": done, "sub": sub,
         "switch": [(c, NAMES[c], u(sub, c)) for c in done],
@@ -348,11 +348,12 @@ def channel_json():
     feed = channel_feed()
     if not feed:  # Telegram недоступний: віддаємо хоча б живе число підписників
         members = members_exact(get_catalog().get("channel_members"))
-        return Response(json.dumps({"members": members} if members else {}), mimetype="application/json", headers={"Cache-Control": "no-store"})
+        return Response(json.dumps({"members": members, "members_n": get_catalog().get("channel_members")} if members else {}), mimetype="application/json", headers={"Cache-Control": "no-store"})
     html_list = render_template("luts/_channel.html", feed=feed)
     sig = hashlib.sha1(json.dumps([[p["id"], p["views"], p["reactions"]] for p in feed["posts"]], sort_keys=True).encode()).hexdigest()[:12]
     members = members_exact(get_catalog().get("channel_members"))
-    body = json.dumps({"sig": sig, "ids": [p["id"] for p in feed["posts"]], "html": html_list, "subs": members or feed["subs"], "members": members})
+    body = json.dumps({"sig": sig, "ids": [p["id"] for p in feed["posts"]], "html": html_list, "subs": members or feed["subs"], "members": members,
+                       "members_n": get_catalog().get("channel_members")})
     return Response(body, mimetype="application/json", headers={"Cache-Control": "public, max-age=0, s-maxage=60"})
 
 
@@ -486,13 +487,33 @@ def members_exact(count) -> str | None:
     return f"{count:,}".replace(",", "\u00a0")
 
 
-LIVE_N = '<span class="live-n" data-live-subs><i class="live-dot" aria-hidden="true"></i><bdi>{n}</bdi></span>'
+# Біографія: підписники в тисячах із точністю до сотні, округлення ВНИЗ (6 956 → «6,9 тисячі»), щоб число завжди було правдою.
+# Ті самі правила повторює s.js (shortMembers), коли оновлює число наживо.
+_K_UNIT = {"en": "K", "es": "\u00a0mil", "fr": "\u00a0k", "id": "\u00a0rb", "ar": "\u00a0ألف", "fa": "\u00a0هزار"}
+_K_PLURAL = {"uk": ("тисяча", "тисячі", "тисяч"), "ru": ("тысяча", "тысячи", "тысяч")}
 
 
-def bio_live(value, n) -> Markup:
+def members_short(count, lang: str = "en") -> str | None:
+    if not isinstance(count, int) or count < 1000:
+        return None
+    tenths = count // 100   # 6956 → 69 (= 6,9 тис.)
+    whole = tenths % 10 == 0
+    number = str(tenths // 10) if whole else f"{tenths // 10}{'.' if lang in ('en', 'ar', 'fa') else ','}{tenths % 10}"
+    if lang in _K_PLURAL:
+        one, few, many = _K_PLURAL[lang]
+        k = tenths // 10
+        word = few if not whole else one if k % 10 == 1 and k % 100 != 11 else few if 2 <= k % 10 <= 4 and not 12 <= k % 100 <= 14 else many
+        return f"{number}\u00a0{word}"
+    return number + _K_UNIT.get(lang, "K")
+
+
+LIVE_N = '<span class="live-n" data-live-subs data-lang="{lang}"><bdi>{n}</bdi></span>'
+
+
+def bio_live(value, n, lang="en") -> Markup:
     """Біографія з живим числом підписників: {n} стає лічильником, який s.js оновлює щохвилини."""
     marked = bio(str(value).replace("{n}", "\x00"))
-    return Markup(str(marked).replace("\x00", LIVE_N.format(n=escape(n))))
+    return Markup(str(marked).replace("\x00", LIVE_N.format(n=escape(n), lang=escape(lang))))
 
 
 def members_label(count) -> str | None:
