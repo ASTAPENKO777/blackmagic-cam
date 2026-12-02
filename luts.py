@@ -22,7 +22,9 @@ from luts_text import LUT_LANGS, NAMES, RTL, text, translated
 bp = Blueprint("luts", __name__)
 
 CATALOG_URL = os.environ.get("LUTS_CATALOG_URL", "https://homeserver.tail185505.ts.net/public/catalog.json")
-EVENT_URL = CATALOG_URL.rsplit("/", 1)[0] + "/event"
+# Куди БРАУЗЕР шле події й бере живі сповіщення (activity.json). На luts.zatyag.shop це той самий домен (/public/* тунель веде
+# на бота), тож без CORS; адреса каталогу тут не годиться: сервер ходить у бота по внутрішній мережі Docker.
+EVENT_URL = os.environ.get("LUTS_EVENT_URL") or CATALOG_URL.rsplit("/", 1)[0] + "/event"
 CARD_ENABLED = os.environ.get("LUTS_CARD_ENABLED", "1").lower() in ("1", "true", "yes")  # оплата на сайті
 LEGAL_BASE = os.environ.get("LUTS_LEGAL_BASE", "https://luts.zatyag.shop")  # /terms /privacy /refund (Creem), сторінки бота
 LEGAL_REDIRECT = ("terms", "privacy", "refund")

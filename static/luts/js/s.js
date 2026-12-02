@@ -71,7 +71,7 @@
       if (sec < 86400) return rtf.format(-Math.round(sec / 3600), "hour");
       return rtf.format(-Math.round(sec / 86400), "day");
     };
-    fetch(EVENT.replace(/\/public\/event$/, "/public/activity.json"), { mode: "cors" })
+    fetch(EVENT.replace(/\/public\/event$/, "/public/activity.json"), { mode: "cors", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { events: [] }))
       .then(({ events }) => {
         const ok = (events || []).filter((e) => e.kind === "free" || titles[e.slug]);

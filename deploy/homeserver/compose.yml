@@ -14,6 +14,8 @@ services:
       # Каталог (ціни, живе число підписників) — напряму з контейнера бота: адреса Tailscale Funnel зсередини Docker недоступна,
       # і сайт мовчки жив на знімку catalog_seed.json.
       LUTS_CATALOG_URL: http://lut-bot:8080/public/catalog.json
+      # Події й живі сповіщення браузер шле на цей самий домен: /public/* тунель веде на бота (без CORS).
+      LUTS_EVENT_URL: /public/event
     volumes:
       - ./data:/data
     ports:
