@@ -104,9 +104,10 @@
           const when = document.createElement("time"); when.textContent = ago(e.at);
           top.append(app, when);
           const b = document.createElement("b"); b.textContent = buy ? titles[e.slug] : d.freeTitle;
-          // «Д*** · підписник каналу»: лише перша літера імені, фрази по черзі, щоб не було однаково
+          // «Дмитро · підписник каналу»: ім'я з Telegram (бот віддає лише ім'я); не ім'я, а одна літера → «Д***». Фрази по черзі.
           const what = buy ? d.buy : (freeLines.length ? freeLines[(n - 1) % freeLines.length] : d.free);
-          const small = document.createElement("small"); small.textContent = [e.who ? `${e.who}***` : "", what].filter(Boolean).join(" · ");
+          const who = e.who ? (e.who.length > 1 ? e.who : `${e.who}***`) : "";
+          const small = document.createElement("small"); small.textContent = [who, what].filter(Boolean).join(" · ");
           text.append(top, b, small);
           link.append(badge, text);
         };
