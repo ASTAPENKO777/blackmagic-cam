@@ -9,6 +9,7 @@ import html
 import json
 import os
 import re
+import threading
 import time
 
 import requests
@@ -131,6 +132,69 @@ def parse_channel(page: str, limit: int = 20) -> dict | None:
     subs = re.search(r'counter_value">([^<]+)</span>\s*<span class="counter_type">subscribers', page)
     return {"title": html.unescape(title.group(1)) if title else "@blackmagicamera", "avatar": avatar.group(1) if avatar else "",
             "subs": subs.group(1) if subs else "", "posts": posts[-limit:]}
+
+
+# «1 000 000+ переглядів»: сума переглядів УСІХ постів каналу (t.me/s, сторінками через ?before=) мінус ~300 переглядів
+# підписників на кожен пост (оцінка власника: підписники дивляться ~300, решта = трафік з TikTok). Це ПЕРЕГЛЯДИ, не люди:
+# Telegram рахує перегляд на пост, одна людина гортає десятки постів. Перерахунок раз на 12 год у фоні, сторінку не гальмує.
+REACH_SUBS_PER_POST = 300
+REACH_TTL = 12 * 3600
+REACH_SEED = 1_001_414   # знято 2026-12-02: 72 пости, 1 023 014 переглядів − 72 × 300
+_reach: dict = {"at": 0.0, "value": REACH_SEED, "busy": False}
+
+
+def _views(value: str) -> int:
+    value = value.strip().replace(",", ".")
+    mult = {"K": 1_000, "M": 1_000_000}.get(value[-1:].upper(), 1)
+    return int(float(value[:-1] if mult > 1 else value) * mult)
+
+
+def count_reach(fetch=None, pages: int = 40) -> int | None:
+    """Сума переглядів усіх постів мінус перегляди підписників; None, якщо Telegram не віддав жодного поста."""
+    fetch = fetch or (lambda url: requests.get(url, timeout=5, headers={"User-Agent": "Mozilla/5.0"}).text)
+    views: dict[int, int] = {}
+    before = None
+    for _ in range(pages):
+        page = fetch(CHANNEL_FEED + (f"?before={before}" if before else ""))
+        for block in page.split('<div class="tgme_widget_message_wrap')[1:]:
+            post = re.search(r'data-post="\w+/(\d+)"', block)
+            seen = re.search(r'tgme_widget_message_views">([^<]+)<', block)
+            if post and seen:
+                views[int(post.group(1))] = _views(seen.group(1))
+        ids = [int(i) for i in re.findall(r'data-post="\w+/(\d+)"', page)]
+        if not ids or min(ids) == before or min(ids) <= 1:
+            break
+        before = min(ids)
+    if not views:
+        return None
+    return max(0, sum(views.values()) - REACH_SUBS_PER_POST * len(views))
+
+
+def channel_reach() -> int:
+    """Останнє пораховане значення одразу; якщо воно старше 12 год, перерахунок іде окремим потоком (у тестах — ні)."""
+    if time.time() - _reach["at"] > REACH_TTL and not _reach["busy"] and not current_app.testing:
+        _reach["busy"] = True
+
+        def work():
+            try:
+                value = count_reach()
+                if value:
+                    _reach["value"] = value
+            except Exception:  # noqa: BLE001 — Telegram недоступний: лишаємо попереднє число
+                pass
+            finally:
+                _reach.update(at=time.time(), busy=False)
+
+        threading.Thread(target=work, daemon=True).start()
+    return _reach["value"]
+
+
+def reach_label(value) -> str | None:
+    """Гарне кругле число, завжди ВНИЗ: до мільйона — до тисячі (106 000), від мільйона — до сотні тисяч (1 000 000)."""
+    if not isinstance(value, int) or value < 1000:
+        return None
+    step = 100_000 if value >= 1_000_000 else 1000
+    return f"{value // step * step:,}".replace(",", "\u00a0")
 
 
 def channel_feed() -> dict | None:
@@ -288,7 +352,7 @@ def _base_ctx(lang: str, **extra) -> dict:
     return {
         "pay_t": {k[2:]: v for k, v in T.items() if k.startswith("o_")},
         "lang": lang, "dir": "rtl" if lang in RTL else "ltr", "T": T, "u": u, "bot": catalog["bot"],
-        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "members_live": members_exact(catalog.get("channel_members")), "members_short": members_short(catalog.get("channel_members"), lang), "users": users_label(catalog.get("channel_members")), "card_enabled": CARD_ENABLED, "legal_base": LEGAL_BASE, "event_url": EVENT_URL,
+        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "members_live": members_exact(catalog.get("channel_members")), "members_short": members_short(catalog.get("channel_members"), lang), "users": reach_label(channel_reach()), "card_enabled": CARD_ENABLED, "legal_base": LEGAL_BASE, "event_url": EVENT_URL,
         "translated": lang in done, "year": time.gmtime().tm_year,
         "live_titles": {i["slug"]: _field(i, lang, "title", i["slug"].replace("_", " ").title()) for i in catalog["items"]}, "alternates": done, "sub": sub,
         "switch": [(c, NAMES[c], u(sub, c)) for c in done],

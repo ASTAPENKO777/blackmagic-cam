@@ -344,7 +344,7 @@ def test_hero_is_the_blackmagic_camera_screen_with_proof_badges(client):
     assert 'c-exp' not in hero and '<span class="tc-box"><span class="rec"></span><span class="tc" data-tc>' in hero   # ISO-картки нема; точка запису біля живого таймкоду (s.js)
     stats = hero[hero.index('<ul class="stats">'):hero.index("</ul>", hero.index('<ul class="stats">'))]
     assert stats.count("<li") == 2 and "Blackmagic Camera" in stats and "Almost 2 years" in stats
-    assert 'class="st-ver"' in stats and "people</b>" in stats and "tested my LUTs" in stats   # «Свої LUT» злито з 6 000+ у верифіковану колонку
+    assert 'class="st-ver"' in stats and "views</b>" in stats and "of my LUT footage" in stats   # «Свої LUT» злито з 6 000+ у верифіковану колонку
     assert "icons/blackmagic-camera-48.webp" in stats   # справжня іконка застосунку з App Store, не саморобна
     assert 'class="proof"' not in hero and "Own LUTs" not in hero and 'class="dim"' not in hero
     assert "Any video" not in stats and 'href="https://t.me/blackmagicamera"' in hero[hero.index('class="cta-row"'):]   # друга кнопка веде в канал (підписники)
@@ -355,7 +355,18 @@ def test_hero_is_the_blackmagic_camera_screen_with_proof_badges(client):
         page = client.get(f"/{lang}/luts").data.decode()
         assert word in page[page.index('class="stats"'):page.index("</ul>", page.index('class="stats"'))]
     uk = client.get("/uk/luts").data.decode()
-    assert "Майже 2 роки" in uk and "перевірили мої LUT" in uk
+    assert "Майже 2 роки" in uk and "1 000 000+</bdi> переглядів" in uk.replace("\u00a0", " ") and "кадрів з моїми LUT" in uk
+
+
+def test_channel_reach_sums_all_posts_minus_subscriber_views_and_rounds_down():
+    def page(ids, views):
+        return "".join(f'<div class="tgme_widget_message_wrap"><div data-post="blackmagicamera/{i}">'
+                       f'<span class="tgme_widget_message_views">{v}</span></div></div>' for i, v in zip(ids, views))
+    pages = {luts.CHANNEL_FEED: page([30, 31], ["15.8K", "1.2M"]), luts.CHANNEL_FEED + "?before=30": page([10, 11], ["900", "4,5K"])}
+    total = luts.count_reach(lambda url: pages.get(url, ""))
+    assert total == 15_800 + 1_200_000 + 900 + 4_500 - 4 * luts.REACH_SUBS_PER_POST   # усі сторінки, мінус ~300 підписників на пост
+    assert luts.count_reach(lambda url: "") is None
+    assert luts.reach_label(1_001_414) == "1\u00a0000\u00a0000" and luts.reach_label(106_734) == "106\u00a0000" and luts.reach_label(999) is None
 
 def test_free_card_is_a_plain_single_card_that_goes_to_the_bot(client):
     html = client.get("/uk/luts").data.decode()
