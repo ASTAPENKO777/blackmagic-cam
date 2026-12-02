@@ -170,7 +170,26 @@
   "o_orCrypto": "Ou paie en crypto",
   "o_off": "Paiements en pause. Réessayez plus tard.",
   "o_rate": "Trop de factures. Réessayez dans une heure.",
-  "o_err": "Impossible de créer la facture. Réessayez dans une minute."
+  "o_err": "Impossible de créer la facture. Réessayez dans une minute.",
+  "bio_1_live": "Presque deux ans dans Blackmagic Camera. Je tiens *@blackmagicamera*, suivi par {n} abonnés en ce moment, et je filme tout à l'iPhone.",
+  "ch_why_title": "Pourquoi rejoindre la chaîne",
+  "ch_why": [
+   [
+    "Tirages au sort",
+    "Les tirages de LUT sont réservés aux abonnés de la chaîne."
+   ],
+   [
+    "Nouveaux looks en premier",
+    "Les nouveaux LUT et les vraies images arrivent d'abord sur la chaîne."
+   ],
+   [
+    "Starter gratuit",
+    "Abonne-toi et le bot t'envoie {n} LUT gratuits tout de suite."
+   ]
+  ],
+  "ch_offer_k": "Nouveau dans le bot",
+  "ch_offer_t": "sur n'importe quel pack pendant 48 heures",
+  "ch_offer_s": "Récupère le Starter gratuit et le prix baisse tout seul. Une fois par personne."
  },
  "packs": {
   "apple_log_film": {

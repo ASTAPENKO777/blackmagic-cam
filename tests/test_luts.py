@@ -300,7 +300,8 @@ def test_only_the_top_bar_spans_the_whole_screen():
 
 def test_bio_names_the_account_and_the_audience_without_the_word_channel(client):
     plain = client.get("/luts").data.decode().replace("\u00a0", " ")
-    assert ">@blackmagicamera</a>, followed by more than 6 500 people, and shoot everything on iPhone" in plain
+    # живий лічильник: точне число з бота (6538 у знімку каталогу), s.js оновлює його щохвилини
+    assert '>@blackmagicamera</a>, followed by <span class="live-n" data-live-subs><i class="live-dot" aria-hidden="true"></i><bdi>6 538</bdi></span> people right now, and shoot everything on iPhone' in plain
     assert "channel @blackmagicamera" not in plain
 
 
@@ -364,7 +365,10 @@ TG_PAGE = (
     '<div class="tgme_widget_message_text">Shot on iPhone &amp; LUT<br/>@blackmagicamera_bot <i class="emoji" style="x"><b>🔥</b></i></div>'
     '<div class="tgme_widget_message_reactions"><span class="tgme_reaction tgme_reaction_paid"><i class="icon icon-telegram-stars"></i>5</span>'
     '<span class="tgme_reaction"><i class="emoji" style="background-image:url(\'//telegram.org/img/emoji/40/F09F94A5.png\')"><b>🔥</b></i>4</span></div>'
-    '<span class="tgme_widget_message_views">5.3K</span><time datetime="2026-10-23T17:46:43+00:00"></time></div></div>')
+    '<span class="tgme_widget_message_views">5.3K</span><time datetime="2026-10-23T17:46:43+00:00"></time>'
+    '<div class="tgme_widget_message_inline_keyboard"><div class="tgme_widget_message_inline_row"><a class="tgme_widget_message_inline_button url_button" '
+    'href="https://t.me/blackmagicamera_bot?start=ch11__rec709" target="_blank" rel="noopener" onclick="return confirm(1);">'
+    '<span class="tgme_widget_message_inline_button_text" dir="auto">Get Rec.709</span></a></div></div></div></div>')
 
 
 def test_channel_feed_parses_header_posts_reactions_and_views():
@@ -374,6 +378,8 @@ def test_channel_feed_parses_header_posts_reactions_and_views():
     post = feed["posts"][1]
     assert post["photo"].endswith("a.jpg") and post["views"] == "5.3K" and post["time"] == "17:46" and post["day"] == "2026-10-23"
     assert post["text"] == "Shot on iPhone & LUT\n@blackmagicamera_bot 🔥"
+    assert post["buttons"] == [{"href": "https://t.me/blackmagicamera_bot?start=ch11__rec709", "text": "Get Rec.709"}]   # кнопка під постом, як у Telegram
+    assert feed["posts"][0]["buttons"] == []
     assert post["reactions"] == [{"paid": True, "img": "", "char": "", "n": "5"},
                                  {"paid": False, "img": "https://telegram.org/img/emoji/40/F09F94A5.png", "char": "🔥", "n": "4"}]
 
@@ -387,6 +393,10 @@ def test_home_shows_the_channel_as_a_telegram_chat_and_hides_it_when_telegram_is
     assert 'class="tg-window"' in html and "https://t.me/blackmagicamera/11" in html and 'class="tg-join"' in html
     nav = html[html.index('class="top-nav"'):html.index("</nav>", html.index('class="top-nav"'))]
     assert 'href="/uk/luts#catalog"' in nav and 'href="/uk/luts#singles"' in nav and 'href="/uk/luts#channel"' in nav and "/free" not in nav
-    assert 'href="https://t.me/blackmagicamera_bot"' in html and 'class="tg-react paid"' in html and "6.59K" in html
+    assert 'href="https://t.me/blackmagicamera_bot"' in html and 'class="tg-react paid"' in html
+    assert '<span class="tg-subs">6\u00a0538</span>' in html   # точне число з бота замість округленого «6.59K» з t.me
+    assert 'class="tg-kb-btn" href="https://t.me/blackmagicamera_bot?start=ch11__rec709"' in html and "Get Rec.709" in html
+    why = html[html.index('class="ch-why"'):html.index("</aside>")]
+    assert "Розіграші" in why and "−30%" in why and "48 годин" in why and "start=web_site__starter" in why   # знижка після Starter (бот: services/offers.py)
     data = client.get("/luts/channel.json").get_json()
-    assert data["ids"] == [10, 11] and "tg-msg" in data["html"] and data["sig"]
+    assert data["ids"] == [10, 11] and "tg-msg" in data["html"] and data["sig"] and data["members"] == "6\u00a0538"

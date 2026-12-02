@@ -81,7 +81,15 @@ def _bg(block: str, cls: str) -> list[str]:
     return ["https://" + m for m in re.findall(rf"{cls}[^>]*background-image:url\('(?:https?:)?//([^']+)'\)", block)]
 
 
-def parse_channel(page: str, limit: int = 8) -> dict | None:
+def _buttons(block: str) -> list[dict]:
+    """Кнопки під постом (inline-клавіатура з t.me/s): лише https-посилання, текст як є."""
+    out = []
+    for m in re.finditer(r'<a class="tgme_widget_message_inline_button[^"]*" href="(https://[^"]+)"[^>]*>\s*<span[^>]*>(.*?)</span>', block, re.S):
+        out.append({"href": html.unescape(m.group(1)), "text": _tg_text(m.group(2))})
+    return out
+
+
+def parse_channel(page: str, limit: int = 20) -> dict | None:
     """Публічна сторінка t.me/s/<канал> → шапка каналу й останні пости для «чату» на сайті.
     Пости з текстом або медіа, від старших до новіших; реакції з кількістю, перегляди, час."""
     posts = []
@@ -103,6 +111,7 @@ def parse_channel(page: str, limit: int = 8) -> dict | None:
             if count:
                 reactions.append({"paid": bool(r.group(1)), "img": "https:" + img.group(1) if img else "",
                                   "char": html.unescape(char.group(1)) if char else "", "n": count.group(1)})
+        buttons = _buttons(block)
         if not text and not video and not photos:
             continue
         when = re.search(r'<time datetime="([^"]+)"', block)
@@ -110,7 +119,8 @@ def parse_channel(page: str, limit: int = 8) -> dict | None:
         dt = when.group(1) if when else ""
         posts.append({"id": int(post.group(2)), "url": f"https://t.me/{post.group(1)}/{post.group(2)}", "text": text,
                       "video": video.group(1) if video else None, "poster": (thumbs or [None])[0],
-                      "photo": None if video else (photos or [None])[0], "reactions": reactions,
+                      "photo": None if video else (photos or [None])[0], "photos": [] if video else photos[:4],
+                      "buttons": buttons, "reactions": reactions,
                       "views": views.group(1).strip() if views else "", "dt": dt, "day": dt[:10], "time": dt[11:16]})
     if not posts:
         return None
@@ -276,7 +286,7 @@ def _base_ctx(lang: str, **extra) -> dict:
     return {
         "pay_t": {k[2:]: v for k, v in T.items() if k.startswith("o_")},
         "lang": lang, "dir": "rtl" if lang in RTL else "ltr", "T": T, "u": u, "bot": catalog["bot"],
-        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "users": users_label(catalog.get("channel_members")), "card_enabled": CARD_ENABLED, "legal_base": LEGAL_BASE, "event_url": EVENT_URL,
+        "starter": catalog.get("starter"), "members": members_label(catalog.get("channel_members")), "members_live": members_exact(catalog.get("channel_members")), "users": users_label(catalog.get("channel_members")), "card_enabled": CARD_ENABLED, "legal_base": LEGAL_BASE, "event_url": EVENT_URL,
         "translated": lang in done, "year": time.gmtime().tm_year,
         "live_titles": {i["slug"]: _field(i, lang, "title", i["slug"].replace("_", " ").title()) for i in catalog["items"]}, "alternates": done, "sub": sub,
         "switch": [(c, NAMES[c], u(sub, c)) for c in done],
@@ -334,11 +344,13 @@ def home(lang):
 def channel_json():
     """Свіжий «чат» каналу для живого оновлення на сайті: html стрічки + підпис стану (міняється, коли є нові пости чи цифри)."""
     feed = channel_feed()
-    if not feed:
-        return Response("{}", mimetype="application/json", headers={"Cache-Control": "no-store"})
+    if not feed:  # Telegram недоступний: віддаємо хоча б живе число підписників
+        members = members_exact(get_catalog().get("channel_members"))
+        return Response(json.dumps({"members": members} if members else {}), mimetype="application/json", headers={"Cache-Control": "no-store"})
     html_list = render_template("luts/_channel.html", feed=feed)
     sig = hashlib.sha1(json.dumps([[p["id"], p["views"], p["reactions"]] for p in feed["posts"]], sort_keys=True).encode()).hexdigest()[:12]
-    body = json.dumps({"sig": sig, "ids": [p["id"] for p in feed["posts"]], "html": html_list, "subs": feed["subs"]})
+    members = members_exact(get_catalog().get("channel_members"))
+    body = json.dumps({"sig": sig, "ids": [p["id"] for p in feed["posts"]], "html": html_list, "subs": members or feed["subs"], "members": members})
     return Response(body, mimetype="application/json", headers={"Cache-Control": "public, max-age=0, s-maxage=60"})
 
 
@@ -465,6 +477,22 @@ def users_label(count) -> str | None:
     return f"{count // 1000 * 1000:,}".replace(",", "\u00a0")
 
 
+def members_exact(count) -> str | None:
+    """Живий лічильник підписників: точне число з бота (Bot API, оновлюється щохвилини), групи розрядів через нерозривний пробіл."""
+    if not isinstance(count, int) or count < 1:
+        return None
+    return f"{count:,}".replace(",", "\u00a0")
+
+
+LIVE_N = '<span class="live-n" data-live-subs><i class="live-dot" aria-hidden="true"></i><bdi>{n}</bdi></span>'
+
+
+def bio_live(value, n) -> Markup:
+    """Біографія з живим числом підписників: {n} стає лічильником, який s.js оновлює щохвилини."""
+    marked = bio(str(value).replace("{n}", "\x00"))
+    return Markup(str(marked).replace("\x00", LIVE_N.format(n=escape(n))))
+
+
 def members_label(count) -> str | None:
     """Підписники каналу для біографії: округлюємо ВНИЗ до 500 («понад 6 500»), щоб число завжди було правдою."""
     if not isinstance(count, int) or count < 1000:
@@ -504,5 +532,6 @@ def register(app, base_url: str = "") -> None:
     app.jinja_env.filters["usd"] = usd
     app.jinja_env.filters["nb"] = nb
     app.jinja_env.filters["bio"] = bio
+    app.jinja_env.filters["bio_live"] = bio_live
     app.config["LUTS_BASE_URL"] = base_url  # абсолютні canonical, hreflang і og:image
     app.register_blueprint(bp)

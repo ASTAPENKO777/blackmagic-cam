@@ -37,7 +37,8 @@
     <a class="brand" dir="ltr" href="{{ u() }}"><svg class="mark" viewBox="0 0 44 32" aria-hidden="true"><rect x="5" y="5" width="36" height="24" rx="7" fill="#4a4e57"/><rect x="2" y="2" width="36" height="24" rx="7" fill="#0a0b0e" stroke="#fff" stroke-width="2.2"/><rect x="5.6" y="5.6" width="28.8" height="16.8" rx="4.2" fill="#cbccd2"/><g fill="#0a0b0e"><rect x="6.7" y="9.3" width="2.8" height="9.4"/><rect x="6.7" y="15.9" width="5.4" height="2.8"/><rect x="25.9" y="9.3" width="7.4" height="2.8"/><rect x="28.2" y="9.3" width="2.8" height="9.4"/></g><path d="M15.7 9.3 V14.00 a3.3 3.3 0 0 0 6.6 0 V9.3" fill="none" stroke="#0a0b0e" stroke-width="2.8"/></svg><span>{{ T.brand_short }}</span></a>
     {#- Іконки: Lucide (ISC) і офіційний логотип Telegram (Simple Icons, CC0). Саморобних не малюємо. #}
     {#- Меню: розділи головної. Активний (у кадрі чи обраний) обводиться — s.js стежить за скролом. #}
-    <nav class="top-nav" aria-label="Main">
+    <nav class="top-nav" aria-label="Main" data-liquid="spy">
+      <span class="lq-pill" aria-hidden="true"></span>
       <a href="{{ u() }}#catalog" data-spy="catalog">{{ T.packs }}</a>
       <a href="{{ u() }}#singles" data-spy="singles">{{ T.singles }}</a>
       <a href="{{ u() }}#channel" data-spy="channel">{{ T.nav_channel }}</a>
@@ -89,7 +90,8 @@
     <div class="foot-bottom">
       <p dir="ltr">© {{ year }} @blackmagicamera</p>
       {%- if switch|length > 1 %}
-      <nav class="foot-langs" aria-label="{{ T.lang_label }}">
+      <nav class="foot-langs" aria-label="{{ T.lang_label }}" data-liquid="hover">
+        <span class="lq-pill" aria-hidden="true"></span>
         {%- for code, name, href in switch %}<a href="{{ href }}" hreflang="{{ code }}" lang="{{ code }}"{% if code == lang %} aria-current="true"{% endif %}>{{ code | upper }}</a>{% endfor %}
       </nav>
       {%- endif %}

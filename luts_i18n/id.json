@@ -170,7 +170,26 @@
   "o_orCrypto": "Atau bayar dengan kripto",
   "o_off": "Pembayaran dijeda. Coba lagi nanti.",
   "o_rate": "Terlalu banyak tagihan. Coba lagi dalam satu jam.",
-  "o_err": "Gagal membuat tagihan. Coba lagi dalam satu menit."
+  "o_err": "Gagal membuat tagihan. Coba lagi dalam satu menit.",
+  "bio_1_live": "Hampir dua tahun di Blackmagic Camera. Saya mengelola *@blackmagicamera* dengan {n} pengikut saat ini, dan merekam semuanya dengan iPhone.",
+  "ch_why_title": "Kenapa gabung ke channel",
+  "ch_why": [
+   [
+    "Giveaway",
+    "Giveaway LUT hanya untuk pelanggan channel."
+   ],
+   [
+    "Look baru lebih dulu",
+    "LUT baru dan frame asli muncul di channel lebih dulu."
+   ],
+   [
+    "Starter gratis",
+    "Langganan, dan bot langsung mengirim {n} LUT gratis."
+   ]
+  ],
+  "ch_offer_k": "Baru di bot",
+  "ch_offer_t": "untuk pack apa pun selama 48 jam",
+  "ch_offer_s": "Ambil Starter gratis dan harganya turun sendiri. Sekali per orang."
  },
  "packs": {
   "apple_log_film": {

@@ -487,3 +487,110 @@ html[dir="rtl"] .live-bar { transform-origin: right; }
 .copy .v { font-family: var(--mono); font-size: .875rem; word-break: break-all; }
 .copy .v.big { font-size: 1.375rem; font-weight: 600; }
 .back-link { display: inline-block; margin-top: 28px; color: var(--muted); }
+
+/* ===== 2026-12-02: рідке скло і плавність (меню розділів, меню мов, мови у футері, кнопки слайдера), канал на ПК із колонкою «чому підписатися» ===== */
+
+/* Меню розділів: активний пункт = скляна капсула, яка перетікає між пунктами (s.js → liquid()). Без JS лишається звичайна обводка. */
+.top-nav, .foot-langs { position: relative; isolation: isolate; }
+.top-nav { background: var(--glass), rgba(255, 255, 255, .02); border-color: rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); }
+.lq-pill { position: absolute; top: 3px; bottom: 3px; left: 0; z-index: -1; width: 0; border-radius: 999px; pointer-events: none; transform-origin: 50% 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .07) 50%, rgba(255, 255, 255, .12) 100%);
+  -webkit-backdrop-filter: blur(6px) saturate(220%) brightness(1.15); backdrop-filter: blur(6px) saturate(220%) brightness(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 1px rgba(255, 255, 255, .1), inset 0 0 0 1px rgba(255, 255, 255, .14), 0 6px 16px rgba(0, 0, 0, .35);
+  opacity: 0; scale: .86; transition: opacity .35s var(--ease), scale .5s var(--spring), box-shadow .3s var(--ease); }
+.lq-pill::after { content: ""; position: absolute; inset: 1px 12% auto; height: 46%; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0)); }
+.lq-pill.on { opacity: 1; scale: 1; }
+.lq-pill.moving { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 1px rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .2), 0 10px 24px rgba(0, 0, 0, .4); }
+.js-liquid .top-nav a[aria-current], .top-nav:has(.lq-pill.on) a[aria-current] { background: transparent; border-color: transparent; box-shadow: none; }
+.top-nav a { transition: color .35s var(--ease); }
+.top-nav a:active { scale: .96; transition: scale .12s var(--ease); }
+
+/* Мова: кнопка-скло, меню виростає з кнопки (масштаб + прозорість + розмиття), пункти випливають по черзі; закриття коротше. */
+.lang summary { background: var(--glass), rgba(255, 255, 255, .02); border-color: rgba(255, 255, 255, .1); box-shadow: var(--glass-edge); transition: background .25s var(--ease), color .25s var(--ease), transform .35s var(--spring); }
+.lang summary:active { transform: scale(.96); }
+.lang summary .chev { transition: transform .45s var(--spring); }
+.lang.js-anim[open]:not(.is-open) summary .chev { transform: none; }
+.lang.js-anim .lang-menu { transform-origin: calc(100% - 30px) -6px; opacity: 0; transform: translateY(-6px) scale(.92); filter: blur(8px);
+  transition: opacity .2s var(--ease), transform .26s cubic-bezier(.4, 0, .6, 1), filter .2s var(--ease); }
+.lang.js-anim.is-open .lang-menu { opacity: 1; transform: none; filter: none; transition: opacity .28s var(--ease), transform .55s var(--spring), filter .35s var(--ease); }
+html[dir="rtl"] .lang.js-anim .lang-menu { transform-origin: 30px -6px; }
+.lang.js-anim .lang-menu li { opacity: 0; transform: translateY(-4px); transition: opacity .15s var(--ease), transform .15s var(--ease); }
+.lang.js-anim.is-open .lang-menu li { opacity: 1; transform: none; transition: opacity .35s var(--ease) calc(60ms + var(--i, 0) * 22ms), transform .5s var(--spring) calc(60ms + var(--i, 0) * 22ms); }
+.lang-menu a { transition: background .2s var(--ease), transform .3s var(--spring); }
+.lang-menu a:active { transform: scale(.97); }
+.lang-menu a[aria-current] { background: linear-gradient(180deg, rgba(240, 179, 92, .16), rgba(240, 179, 92, .07)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(240, 179, 92, .22); }
+.tg-btn { transition: transform .35s var(--spring), background .2s var(--ease); }
+.tg-btn:hover { background: var(--glass); box-shadow: var(--glass-edge); }
+
+/* Мови у футері: скляна капсула-група, скло тягнеться за курсором і повертається на поточну мову. */
+.foot-langs { gap: 0; padding: 3px; border-radius: 999px; background: var(--glass), rgba(255, 255, 255, .02); border: 1px solid rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); }
+.foot-langs a { min-width: 40px; min-height: 32px; border-radius: 999px; transition: color .3s var(--ease); }
+.foot-langs a:hover { background: transparent; color: var(--text); }
+.foot-langs:not(:has(.lq-pill.on)) a[aria-current] { background: rgba(255, 255, 255, .08); }
+.foot-langs a[aria-current] { color: var(--amber); }
+
+/* Слайдер LUT OFF / LUT ON: мітки, ручка й підказка = рідке скло (видно кадр крізь них), лінія тонша. */
+.ba-tag, .ba-hint { background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)), rgba(10, 12, 16, .28); border: 0;
+  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%); box-shadow: var(--glass-edge), 0 4px 14px rgba(0, 0, 0, .25); border-radius: 999px; padding: 6px 10px; }
+.ba-tag.r { color: var(--amber); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(240, 179, 92, .35), 0 4px 14px rgba(0, 0, 0, .25); }
+.ba-knob { background: radial-gradient(120% 120% at 30% 20%, rgba(255, 255, 255, .34), rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, .14)); border: 0;
+  -webkit-backdrop-filter: blur(10px) saturate(200%) brightness(1.1); backdrop-filter: blur(10px) saturate(200%) brightness(1.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 1px rgba(255, 255, 255, .15), inset 0 0 0 1px rgba(255, 255, 255, .25), 0 6px 18px rgba(0, 0, 0, .35); }
+.ba-line { width: 1.5px; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .85) 12%, rgba(255, 255, 255, .85) 88%, transparent); }
+.ba-video { background: #000; }
+
+/* Живий лічильник підписників у біографії: зелена «онлайн»-крапка, цифри однакової ширини, зміна з легким підсвічуванням. */
+.live-n { display: inline-flex; align-items: center; gap: .32em; white-space: nowrap; font-weight: 650; color: var(--text); }
+.live-n bdi { font-variant-numeric: tabular-nums; transition: color .4s var(--ease), text-shadow .4s var(--ease); }
+.live-n bdi.bump, .tg-subs.bump { color: #6ee7a3; text-shadow: 0 0 14px rgba(61, 220, 132, .45); }
+.live-dot { position: relative; width: .5em; height: .5em; border-radius: 50%; background: #3ddc84; flex: none; }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #3ddc84; animation: live-ping 2.4s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes live-ping { 0% { transform: scale(1); opacity: .7; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+.tg-subs { font-variant-numeric: tabular-nums; transition: color .4s var(--ease); }
+
+/* Канал: кнопки під постами (як inline-кнопки в Telegram), альбоми з кількох фото. */
+.tg-col { display: flex; flex-direction: column; gap: 4px; width: min(100%, 520px); }
+.tg-col .tg-bubble { width: 100%; }
+.tg-kb { display: flex; flex-wrap: wrap; gap: 4px; }
+.tg-kb-btn { position: relative; flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 30px; border-radius: 10px;
+  background: rgba(24, 37, 51, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; text-decoration: none; font: 600 .875rem/1.2 var(--font);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); transition: background .2s var(--ease), transform .3s var(--spring); }
+.tg-kb-btn svg { position: absolute; top: 6px; right: 6px; width: 12px; height: 12px; opacity: .7; }
+.tg-kb-btn:hover { background: rgba(43, 64, 86, .85); color: #fff; }
+.tg-kb-btn:active { transform: scale(.98); }
+.tg-album { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.tg-album img { aspect-ratio: 1; height: 100%; max-height: 260px; }
+.tg-album.n3 img:first-child { grid-column: span 2; aspect-ratio: 2 / 1; }
+
+/* Канал на ПК: чат ~половина ширини, поруч колонка «чому варто бути в каналі» + −30 % на пак після Starter. */
+.ch-grid { display: grid; gap: 22px; }
+.ch-why { display: flex; flex-direction: column; gap: 22px; }
+.ch-why h3 { font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 740; letter-spacing: -.035em; }
+.why-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.why-list li { display: flex; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.why-list li:first-child { border-top: 0; padding-top: 4px; }
+.why-n { flex: none; width: 26px; padding-top: 2px; font: 600 .8125rem/1.4 var(--mono); letter-spacing: .06em; color: var(--amber); }
+.why-list b { display: block; font-size: 1.0625rem; font-weight: 680; letter-spacing: -.01em; }
+.why-list p { margin: 4px 0 0; color: #c9ccd3; font-size: .9375rem; line-height: 1.5; }
+.offer-card { position: relative; overflow: hidden; padding: 24px; border-radius: 22px; isolation: isolate;
+  background: radial-gradient(140% 120% at 100% 0%, rgba(240, 179, 92, .22), rgba(240, 179, 92, 0) 55%), var(--glass), rgba(18, 20, 26, .7);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .09), 0 24px 60px rgba(0, 0, 0, .4); }
+.offer-k { margin: 0; font: 600 .75rem/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+html[dir="rtl"] .offer-k { letter-spacing: 0; }
+.offer-big { margin: 10px 0 0; font-size: clamp(3.25rem, 6vw, 4.5rem); font-weight: 800; letter-spacing: -.05em; line-height: .95;
+  background: linear-gradient(180deg, #fff 0%, #f7d7a6 60%, var(--amber) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.offer-t { margin: 6px 0 0; font-size: 1.125rem; font-weight: 650; letter-spacing: -.01em; }
+.offer-s { margin: 8px 0 0; color: #c9ccd3; font-size: .9375rem; line-height: 1.5; max-width: 32em; }
+.offer-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.offer-cta .btn { flex: 1 1 180px; }
+@media (min-width: 1000px) {
+  .ch-grid { grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: start; }
+  .ch-why { position: sticky; top: 92px; padding-top: 6px; }
+  .tg-window { height: min(720px, 80vh); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lq-pill, .btn:not(.btn-primary), .ba-tag, .ba-hint, .ba-knob, .offer-card, .lang-menu { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #1c1f27; }
+}
+@media (prefers-reduced-motion: reduce) { .live-dot::after { animation: none; } }

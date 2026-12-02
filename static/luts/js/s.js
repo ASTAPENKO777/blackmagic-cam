@@ -180,7 +180,7 @@
             ["tg-reacts", "tg-views"].forEach((c) => { const a = cur.querySelector("." + c), b = m.querySelector("." + c); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; });
           });
         }
-        const subs = win.querySelector(".tg-subs"); if (subs && d.subs) subs.textContent = d.subs;
+        const subs = win.querySelector(".tg-subs"); if (subs && d.subs && !d.members) subs.textContent = d.subs;   // точне число оновлює живий лічильник
       }).catch(() => {}).finally(() => { busy = false; });
     };
     if ("IntersectionObserver" in window) {
@@ -193,11 +193,22 @@
   const spyLinks = [...document.querySelectorAll(".top-nav [data-spy]")];
   const spied = spyLinks.map((a) => document.getElementById(a.dataset.spy)).filter(Boolean);
   if (spied.length && "IntersectionObserver" in window) {
-    const mark = (id) => spyLinks.forEach((a) => a.toggleAttribute("aria-current", a.dataset.spy === id));
+    const spyNav = document.querySelector('.top-nav[data-liquid="spy"]');
+    let pillGo = null;
+    let aim = null, aimT = 0;   // після кліку їде плавний скрол: розділи, які пролітаємо, не перебивають скло
+    const mark = (id, force) => {
+      if (!force && aim) { if (id !== aim) return; aim = null; }
+      spyLinks.forEach((a) => a.toggleAttribute("aria-current", a.dataset.spy === id));
+      if (!pillGo && spyNav) pillGo = liquid(spyNav);   // викликається лише з подій, коли liquid уже оголошено
+      if (pillGo) pillGo(spyLinks.find((a) => a.dataset.spy === id) || null);
+    };
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(e.target.id); }), { rootMargin: "-40% 0px -55% 0px" });
     spied.forEach((sec) => io.observe(sec));
     addEventListener("scroll", () => { if (scrollY < innerHeight * 0.5) mark(""); }, { passive: true });
-    spyLinks.forEach((a) => a.addEventListener("click", () => mark(a.dataset.spy)));
+    spyLinks.forEach((a) => a.addEventListener("click", () => {
+      mark(a.dataset.spy, true);
+      aim = a.dataset.spy; clearTimeout(aimT); aimT = setTimeout(() => { aim = null; }, 1600);
+    }));
   }
 
   // Таймкод у кадрі hero: рахує від входу на сторінку, як запис у Blackmagic Camera (24 кадри/с).
@@ -265,12 +276,95 @@
     });
   }
 
-  // Меню мови закривається кліком поза ним і клавішею Esc.
+  // Меню мови: плавно виростає з кнопки (скло, пункти випливають по черзі) і так само плавно ховається.
+  // <details> лишається основою (без JS меню просто відкривається), JS лише тримає його відкритим, поки грає анімація закриття.
   const lang = document.querySelector("details.lang");
   if (lang) {
-    document.addEventListener("click", (e) => { if (!lang.contains(e.target)) lang.open = false; });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") lang.open = false; });
+    const sum = lang.querySelector("summary");
+    let hideT = 0;
+    lang.classList.add("js-anim");
+    lang.querySelectorAll(".lang-menu li").forEach((li, i) => li.style.setProperty("--i", i));   // черга появи пунктів (CSP: лише через CSSOM)
+    const show = () => { clearTimeout(hideT); lang.open = true; requestAnimationFrame(() => requestAnimationFrame(() => lang.classList.add("is-open"))); };
+    const hide = () => {
+      if (!lang.open) return;
+      lang.classList.remove("is-open");
+      hideT = setTimeout(() => { lang.open = false; }, calm ? 0 : 260);
+    };
+    sum.addEventListener("click", (e) => { e.preventDefault(); lang.classList.contains("is-open") ? hide() : show(); });
+    document.addEventListener("click", (e) => { if (!lang.contains(e.target)) hide(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lang.open) { hide(); sum.focus(); } });
   }
+
+  // Живий лічильник підписників: точне число з бота (Bot API), раз на хвилину; зміна плавно «набігає».
+  const liveNums = () => [...document.querySelectorAll("[data-live-subs] bdi, .tg-subs")];
+  if (liveNums().length) {
+    const num = (t) => parseInt(String(t).replace(/\D/g, ""), 10);
+    const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+    const roll = (node, to) => {
+      const from = num(node.textContent);
+      if (!from || isNaN(from) || from === to || calm) { node.textContent = fmt(to); return; }
+      const t0 = performance.now(), dur = 900;
+      node.classList.add("bump");
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        node.textContent = fmt(Math.round(from + (to - from) * e));
+        if (k < 1) requestAnimationFrame(step); else node.classList.remove("bump");
+      };
+      requestAnimationFrame(step);
+    };
+    const pull = () => {
+      if (document.hidden) return;
+      fetch("/luts/channel.json", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+        const n = d.members && num(d.members);
+        if (n) liveNums().forEach((node) => roll(node, n));
+      }).catch(() => {});
+    };
+    pull();
+    setInterval(pull, 60000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+  }
+
+  // «Рідке скло»: скляна капсула перетікає між пунктами (меню розділів і мови у футері), як у iOS 26:
+  // у русі тягнеться й трохи сплющується, наприкінці ледь перелітає і пружно стає на місце.
+  const liquid = (nav) => {
+    const pill = nav.querySelector(".lq-pill");
+    if (!pill) return null;
+    let cur = null, anim = null;
+    const box = (a) => ({ x: a.offsetLeft, w: a.offsetWidth });
+    const frame = (x, w, sy = 1) => ({ transform: `translateX(${x}px) scaleY(${sy})`, width: `${w}px` });
+    const here = () => {   // де скло зараз насправді (навіть посеред анімації), щоб перерваний рух продовжувався звідти ж
+      const n = nav.getBoundingClientRect(), r = pill.getBoundingClientRect();
+      return { x: r.left - n.left - nav.clientLeft, w: r.width };
+    };
+    const go = (a) => {
+      if (a === cur) return;
+      const from = cur && (anim && anim.playState === "running" ? here() : box(cur)), to = a && box(a);
+      cur = a;
+      if (anim) anim.cancel();
+      if (!to) { pill.classList.remove("on"); return; }
+      Object.assign(pill.style, frame(to.x, to.w));
+      if (!from || calm || !pill.classList.contains("on")) { pill.classList.add("on"); return; }
+      const dist = to.x - from.x, dir = Math.sign(dist), span = Math.abs(dist);
+      const l = Math.min(from.x, to.x) + span * 0.18, r = Math.max(from.x + from.w, to.x + to.w) - span * 0.18;
+      anim = pill.animate([
+        frame(from.x, from.w),
+        { ...frame(l, r - l, 0.84), offset: 0.42 },
+        { ...frame(to.x + dir * 5, to.w - 2, 1.04), offset: 0.78 },
+        frame(to.x, to.w),
+      ], { duration: 560 + Math.min(span, 240) * 0.6, easing: "cubic-bezier(.3, .7, .25, 1)" });
+      pill.classList.add("moving");
+      anim.onfinish = anim.oncancel = () => pill.classList.remove("moving");
+    };
+    addEventListener("resize", () => { if (cur) Object.assign(pill.style, frame(box(cur).x, box(cur).w)); }, { passive: true });
+    return go;
+  };
+  document.querySelectorAll('[data-liquid="hover"]').forEach((nav) => {
+    const go = liquid(nav), home = nav.querySelector("[aria-current]");
+    if (!go) return;
+    go(home);
+    nav.querySelectorAll("a").forEach((a) => { a.addEventListener("pointerenter", () => go(a)); a.addEventListener("focus", () => go(a)); });
+    nav.addEventListener("pointerleave", () => go(home));
+  });
 
   // Записи екрана на картках і в плитках: грають лише частину з увімкненим LUT (data-start), без «LUT OFF».
   document.querySelectorAll("video[data-start]").forEach((v) => {

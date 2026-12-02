@@ -170,7 +170,26 @@
   "o_orCrypto": "O paga con cripto",
   "o_off": "Pagos en pausa. Inténtalo más tarde.",
   "o_rate": "Demasiadas facturas. Inténtalo en una hora.",
-  "o_err": "No se pudo crear la factura. Inténtalo en un minuto."
+  "o_err": "No se pudo crear la factura. Inténtalo en un minuto.",
+  "bio_1_live": "Casi dos años en Blackmagic Camera. Llevo *@blackmagicamera*, con {n} suscriptores ahora mismo, y grabo todo con iPhone.",
+  "ch_why_title": "Por qué unirte al canal",
+  "ch_why": [
+   [
+    "Sorteos",
+    "Los sorteos de LUT son solo para suscriptores del canal."
+   ],
+   [
+    "Looks nuevos primero",
+    "Los LUT nuevos y los cuadros reales llegan primero al canal."
+   ],
+   [
+    "Starter gratis",
+    "Suscríbete y el bot te envía {n} LUT gratis al instante."
+   ]
+  ],
+  "ch_offer_k": "Nuevo en el bot",
+  "ch_offer_t": "en cualquier pack durante 48 horas",
+  "ch_offer_s": "Reclama el Starter gratis y el precio baja solo. Una vez por persona."
  },
  "packs": {
   "apple_log_film": {
