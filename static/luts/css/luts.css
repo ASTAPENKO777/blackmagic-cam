@@ -602,18 +602,20 @@ html[dir="rtl"] .offer-k { letter-spacing: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .live-dot, .live-dot::before, .live-dot::after { animation: none; } }
 
-/* Бурштинові кнопки: при наведенні по склу пробігає блискучий відблиск (а не просто світлішає). */
-.btn-primary { position: relative; overflow: hidden; isolation: isolate; }
-.btn-primary::after { content: ""; position: absolute; inset: -40% auto -40% 0; z-index: -1; width: 55%; pointer-events: none;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .25) 28%, rgba(255, 255, 255, 1) 50%, rgba(255, 255, 255, .25) 72%, rgba(255, 255, 255, 0) 100%);
-  transform: translateX(-130%) skewX(-18deg); mix-blend-mode: overlay; }
+/* Бурштинові кнопки: при наведенні по склу пробігає блискучий відблиск (а не просто світлішає).
+   Відблиск = фон псевдошару тієї ж форми (inset 0 + border-radius: inherit), рухаємо background-position:
+   смуга не виходить за заокруглені кути в жодному браузері (рухомий шар з transform Safari обрізав квадратом). */
+.btn-primary { position: relative; isolation: isolate; }
+.btn-primary::before, .btn-primary::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-repeat: no-repeat; background-size: 250% 100%; background-position: 100% 0; }
+/* Плитка у 2,5 ширини кнопки, краї прозорі: смуга посередині плитки, жодних різких меж. */
+.btn-primary::after { background-image: linear-gradient(105deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .3) 44%, #fff 50%, rgba(255, 255, 255, .3) 56%, rgba(255, 255, 255, 0) 62%); mix-blend-mode: overlay; }
+.btn-primary::before { background-image: linear-gradient(105deg, rgba(255, 255, 255, 0) 47%, rgba(255, 255, 255, .85) 50%, rgba(255, 255, 255, 0) 53%); }
 .btn-primary:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 52%), var(--amber); border-color: var(--amber);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(120, 70, 0, .25), 0 10px 32px rgba(240, 179, 92, .34); }
 .btn-primary:hover::after, .btn-primary:focus-visible::after { animation: glint 1s cubic-bezier(.3, .55, .2, 1) both; }
 .btn-primary:hover::before, .btn-primary:focus-visible::before { animation: glint 1s cubic-bezier(.3, .55, .2, 1) .08s both; }
-.btn-primary::before { content: ""; position: absolute; inset: -40% auto -40% 0; z-index: -1; width: 22%; pointer-events: none;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .85) 50%, rgba(255, 255, 255, 0)); transform: translateX(-130%) skewX(-18deg); }
-@keyframes glint { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(560%) skewX(-18deg); } }
+@keyframes glint { from { background-position: 100% 0; } to { background-position: 0% 0; } }   /* 100% = смуга за лівим краєм, 0% = за правим */
 @media (prefers-reduced-motion: reduce) { .btn-primary:hover::after, .btn-primary:hover::before { animation: none; } }
 
 /* Telegram у шапці: скляний диск плавно проявляється під іконкою, іконка пружно підростає. */
@@ -636,3 +638,9 @@ html[dir="rtl"] .offer-k { letter-spacing: 0; }
 }
 @keyframes vt-out { to { opacity: 0; filter: blur(4px); } }
 @keyframes vt-in { from { opacity: 0; filter: blur(6px); transform: translateY(6px); } }
+
+/* Ціна: долари / зірки через жирний похилий слеш, як нумерація паків «01 / 03». */
+.pr-sep { display: inline-block; margin: 0 .32em; font-style: normal; font-weight: 800; color: rgba(244, 242, 238, .28); transform: skewX(-8deg); }
+.single-price { display: flex; align-items: baseline; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.single-price .pr-usd { color: var(--text); }
+.single-price .pr-sep { margin: 0 .38em; }

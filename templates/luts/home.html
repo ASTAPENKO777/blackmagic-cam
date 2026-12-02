@@ -83,7 +83,7 @@
       <p class="pack-count">{{ T.lut_count.format(count=p.count) }} · {{ p.versions | join(" + ") }}</p>
       <ul class="pack-chips">{% for look in p.inside %}<li>{{ look.title }}</li>{% endfor %}</ul>
       <div class="pack-buy">
-        <p class="pack-price"><b>{% if card_enabled and p.price_usd_cents %}{{ p.price_usd_cents | usd }} · {% endif %}{{ (p.price_stars ~ " ⭐") | star_fx }}</b></p>
+        <p class="pack-price"><b>{% if card_enabled and p.price_usd_cents %}{{ p.price_usd_cents | usd }}<i class="pr-sep" aria-hidden="true">/</i>{% endif %}{{ (p.price_stars ~ " ⭐") | star_fx }}</b></p>
         <ul class="pack-tags">
           {% if p.save %}<li class="tag-save">−{{ p.save }}%</li>{% endif %}
           {% if p.per %}<li>{{ T.per_lut.format(per=p.per) | star_fx }}</li>{% endif %}
@@ -108,7 +108,7 @@
       {{ cover(s, autoplay=(s.media | rejectattr('video') | list | length == 0)) }}
       <h3>{{ s.title }}</h3>
       {% if s.desc %}<p class="single-desc">{{ s.desc.replace(" / ", " · ") }}</p>{% endif %}
-      <p class="single-price">{{ (s.price_stars ~ " ⭐") | star }}</p>
+      <p class="single-price">{% if card_enabled and s.price_usd_cents %}<span class="pr-usd">{{ s.price_usd_cents | usd }}</span><i class="pr-sep" aria-hidden="true">/</i>{% endif %}<span>{{ (s.price_stars ~ " ⭐") | star }}</span></p>
     </a>
     {% endfor %}
     {%- if starter %}
