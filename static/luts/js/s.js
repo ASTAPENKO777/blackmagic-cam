@@ -358,13 +358,39 @@
     addEventListener("resize", () => { if (cur) Object.assign(pill.style, frame(box(cur).x, box(cur).w)); }, { passive: true });
     return go;
   };
-  document.querySelectorAll('[data-liquid="hover"]').forEach((nav) => {
-    const go = liquid(nav), home = nav.querySelector("[aria-current]");
-    if (!go) return;
-    go(home);
+  // Мови у футері: скло пливе за курсором на пружині (rAF), тож швидкий рух по мовах не смикає анімацію, а плавно її доганяє;
+  // чим швидше рух, тим довша й тонша крапля. Курсор пішов — за мить скло повертається на поточну мову.
+  const springPill = (nav) => {
+    const pill = nav.querySelector(".lq-pill"), home = nav.querySelector("[aria-current]");
+    if (!pill || !home) return;
+    const box = (a) => ({ x: a.offsetLeft, w: a.offsetWidth });
+    let t = box(home), x = t.x, w = t.w, vx = 0, vw = 0, raf = 0, last = 0, back = 0;
+    const K = 210, C = 2 * Math.sqrt(K) * 0.78;   // жорсткість і трохи недодемпфована пружина: ледь помітний переліт
+    const paint = () => {
+      const stretch = Math.min(Math.abs(vx) * 0.045, 22), sy = 1 - Math.min(Math.abs(vx) / 3200, 0.16);
+      pill.style.width = `${w + stretch}px`;
+      pill.style.transform = `translateX(${x - (vx > 0 ? stretch * 0.6 : stretch * 0.4)}px) scaleY(${sy})`;
+    };
+    const tick = (now) => {
+      const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+      vx += (K * (t.x - x) - C * vx) * dt; x += vx * dt;
+      vw += (K * (t.w - w) - C * vw) * dt; w += vw * dt;
+      paint();
+      if (Math.abs(t.x - x) + Math.abs(t.w - w) + Math.abs(vx) / 60 + Math.abs(vw) / 60 > 0.05) raf = requestAnimationFrame(tick);
+      else { x = t.x; w = t.w; vx = vw = 0; paint(); raf = 0; pill.classList.remove("moving"); }
+    };
+    const go = (a) => {
+      clearTimeout(back);
+      t = box(a);
+      if (calm) { x = t.x; w = t.w; paint(); return; }
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); pill.classList.add("moving"); }
+    };
+    paint(); pill.classList.add("on");
     nav.querySelectorAll("a").forEach((a) => { a.addEventListener("pointerenter", () => go(a)); a.addEventListener("focus", () => go(a)); });
-    nav.addEventListener("pointerleave", () => go(home));
-  });
+    nav.addEventListener("pointerleave", () => { back = setTimeout(() => go(home), 220); });
+    addEventListener("resize", () => { t = box(home); x = t.x; w = t.w; paint(); }, { passive: true });
+  };
+  document.querySelectorAll('[data-liquid="hover"]').forEach(springPill);
 
   // Записи екрана на картках і в плитках: грають лише частину з увімкненим LUT (data-start), без «LUT OFF».
   document.querySelectorAll("video[data-start]").forEach((v) => {
